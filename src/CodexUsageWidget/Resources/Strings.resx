@@ -232,7 +232,10 @@
   <data name="Claude_RefreshInterval" xml:space="preserve"><value>Updates every 3 minutes</value></data>
   <data name="Claude_Updated" xml:space="preserve"><value>Updated {0} · every 3 min</value></data>
   <data name="Claude_LastKnown" xml:space="preserve"><value>Last successful update {0} · previous values</value></data>
-  <data name="Claude_LoginRequired" xml:space="preserve"><value>Sign in with Claude Code (/login), then refresh.</value></data>
+  <data name="Claude_LoginRequired" xml:space="preserve"><value>Claude Code sign-in required. Run claude auth login in a terminal, approve in the browser, then refresh. With only Claude Code Desktop, ask it to "run claude auth login with the bundled claude.exe", approve in the browser, then refresh.</value></data>
+  <data name="Claude_LoginInstruction" xml:space="preserve"><value>run claude auth login with the bundled claude.exe</value></data>
+  <data name="Claude_CopyLoginInstruction" xml:space="preserve"><value>Copy instruction</value></data>
+  <data name="Claude_LoginInstructionCopied" xml:space="preserve"><value>Copied</value></data>
   <data name="Claude_RateLimited" xml:space="preserve"><value>Too many requests. Waiting before retrying.</value></data>
   <data name="Claude_ServiceUnavailable" xml:space="preserve"><value>Claude usage is temporarily unavailable.</value></data>
   <data name="Claude_NetworkError" xml:space="preserve"><value>Could not connect to Claude. Check your connection.</value></data>

@@ -31,6 +31,26 @@ public sealed class ClaudeUsageViewModelTests : IDisposable
         Assert.Contains("previous values", viewModel.UpdatedText);
     }
 
+    [Theory]
+    [InlineData("Claude_LoginRequired", true)]
+    [InlineData("Claude_NetworkError", false)]
+    [InlineData(null, false)]
+    public void CopyLoginInstructionIsOfferedOnlyWhenLoginIsRequired(string? errorKey, bool expected)
+    {
+        Assert.Equal(expected, ClaudeUsageViewModel.Create(null, errorKey).CanCopyLoginInstruction);
+    }
+
+    [Fact]
+    public void LoginInstructionIsLocalizedForEveryLanguage()
+    {
+        var controller = new AppLanguageController(LanguagePreference.Japanese, CultureInfo.GetCultureInfo("en-US"));
+        Assert.Contains("同梱のclaude.exe", Strings.Get("Claude_LoginInstruction"));
+        Assert.Contains("claude auth login", Strings.Get("Claude_LoginRequired"));
+
+        controller.SetPreference(LanguagePreference.English);
+        Assert.Equal("run claude auth login with the bundled claude.exe", Strings.Get("Claude_LoginInstruction"));
+    }
+
     public void Dispose() => Strings.Current.SetCulture(
         CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("en-US"));
 }

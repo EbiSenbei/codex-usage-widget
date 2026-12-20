@@ -47,6 +47,10 @@ also reports Claude usage. Both providers' full limits are visible in the main w
   `https://api.anthropic.com/api/oauth/usage`. Use `USAGE_WIDGET_CLAUDE_CREDENTIALS`
   for a custom credentials file. It never modifies credentials or rotates tokens.
   If the token expires, update the login in Claude Code and refresh the widget.
+  Claude Desktop keeps its own login and does not create this file. Desktop-only users can
+  ask Claude Code Desktop to "run claude auth login with the bundled claude.exe" and approve
+  in the browser. The bundled `claude.exe` is in the `claude-code` folder under
+  `%LOCALAPPDATA%\Claude-Data`; no separate CLI install is needed.
 
 Codex refreshes every two minutes and Claude every three minutes. Refresh updates
 both independently. Claude errors retain the last successful values with a stale

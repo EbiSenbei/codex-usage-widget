@@ -60,7 +60,11 @@ Codexアプリ付属CLIは、ローカルのバージョン別フォルダと既
 
 ### Claude Code
 
-Windows側のClaude Codeで`/login`を実行してください。
+Windows側のClaude Codeで`/login`（または`claude auth login`）を実行してください。
+Claude Codeデスクトップ版のみを使っている場合、デスクトップ版のログインはこのファイルを作りません。
+Claude Code Desktopに「同梱のclaude.exeで claude auth login を実行して」と指示し、
+ブラウザで承認してください。同梱の`claude.exe`は`%LOCALAPPDATA%\Claude-Data`内の
+`claude-code`フォルダにあります。別途CLIのインストールは不要です。
 既存の`%USERPROFILE%\.claude\.credentials.json`のOAuthログインを読み取り、
 Anthropicの`https://api.anthropic.com/api/oauth/usage`に取得リクエストを送ります。
 保存先が違う場合は`USAGE_WIDGET_CLAUDE_CREDENTIALS`に認証ファイルのパスを指定できます。

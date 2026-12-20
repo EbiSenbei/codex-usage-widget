@@ -697,8 +697,11 @@
     <value>前回取得 {0} · 前回の値を表示</value>
   </data>
   <data name="Claude_LoginRequired" xml:space="preserve">
-    <value>Claude Codeの/loginでログインしてから更新してください。</value>
+    <value>Claude Codeのログインが必要です。ターミナルで claude auth login を実行し、ブラウザで承認してから更新してください。Claude Code Desktopのみの場合は、Desktopに「同梱のclaude.exeで claude auth login を実行して」と指示し、ブラウザで承認してから更新してください。</value>
   </data>
+  <data name="Claude_LoginInstruction" xml:space="preserve"><value>同梱のclaude.exeで claude auth login を実行して</value></data>
+  <data name="Claude_CopyLoginInstruction" xml:space="preserve"><value>指示文をコピー</value></data>
+  <data name="Claude_LoginInstructionCopied" xml:space="preserve"><value>コピーしました</value></data>
   <data name="Claude_RateLimited" xml:space="preserve">
     <value>リクエスト制限中です。時間を置いて再試行します。</value>
   </data>
