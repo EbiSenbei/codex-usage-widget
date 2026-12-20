@@ -22,6 +22,9 @@ including tray tooltips. Preferences survive restarts; automatic polling continu
 while hidden. Both can be hidden, and Settings remains available to restore them.
 The app stays in the system tray. The minus button hides it and enables the small
 Codex taskbar label; the close button exits it. Tray click opens the full widget.
+**Show Codex remaining on taskbar** toggles this label independently (on by
+default). The choice is saved and applies while the widget is hidden in taskbar
+indicator mode. Turning it off keeps the tray icon available.
 With **Always on top** enabled, the opened widget stays visible when switching to
 another app, including in taskbar indicator mode.
 The tray icon and taskbar number show the selected Codex limit; the tray tooltip
@@ -32,6 +35,13 @@ also reports Claude usage. Both providers' full limits are visible in the main w
 - **Codex:** install the Codex CLI and run `codex login`. The widget uses the official
   local app-server interface and never reads Codex authentication secrets directly.
   For a custom CLI location, set `CODEX_USAGE_WIDGET_CODEX_PATH` to `codex.cmd` or `codex.exe`.
+  The widget searches PATH, the npm default location, and the Codex desktop app's
+  local installation before using the bundled CLI in `codex/`. Settings shows the
+  CLI actually initialized, its version, and its path. An explicit path disables
+  automatic fallback, so configuration mistakes remain visible.
+  Automatic candidates are tried again only after a launch/initialization failure
+  or an unsupported rate-limit endpoint, never to bypass authentication or service
+  errors. The bundled CLI still requires a Codex login; no credentials are shipped.
 - **Claude Code:** sign in with `/login` in the Windows CLI. The widget reads the existing
   `%USERPROFILE%\.claude\.credentials.json` OAuth access token and requests
   `https://api.anthropic.com/api/oauth/usage`. Use `USAGE_WIDGET_CLAUDE_CREDENTIALS`
@@ -65,6 +75,9 @@ dotnet test .\CodexUsageWidget.slnx -c Release --no-build
 
 The packaging script supports `win-x64` and `win-arm64` and produces
 `artifacts/release/agent-usage-widget-<runtime>.zip`.
+Packaging downloads the pinned official CLI archive, verifies its SHA-256, and
+includes its license and notices. Runtime never downloads or updates the CLI.
+Keep the `codex/` folder beside the executable when moving the portable app.
 
 For sample data, without provider usage requests or real startup registration:
 

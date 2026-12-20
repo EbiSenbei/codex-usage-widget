@@ -6,6 +6,48 @@ the project path and version source remain `src/CodexUsageWidget/CodexUsageWidge
 Local packaging does not publish anything. Do not reuse upstream tags for a modified
 fork release; choose a new version and tag when a release is explicitly requested.
 
+## Bundled Codex CLI
+
+`scripts/publish.ps1` downloads the official standalone Windows CLI archive pinned
+in `third-party/codex/bundle.json`, checks SHA-256, and packages it as
+`codex/codex.exe` with the upstream Apache-2.0 LICENSE, NOTICE, and bundled dependency
+notices. It does not copy any authentication or machine-specific configuration.
+The application's MIT license remains separate. Downloads are cached under
+`artifacts/codex-cache`; a checksum mismatch fails packaging rather than running
+an unverified binary. Runtime never downloads executables.
+
+To update the fallback, choose an official stable release, update both architecture
+asset names and SHA-256 values in `bundle.json`, and refresh LICENSE/NOTICE from
+that exact upstream tag. Run the repository checks, package using `scripts/publish.ps1`,
+and validate real `initialize` and `account/rateLimits/read` behavior, including a
+PC without an installed CLI. Validate x64 on Windows and arm64 on arm64 Windows
+before claiming support for that bundle version. No version is guaranteed to work
+indefinitely against the online service.
+
+An existing portable installation can update only its fallback: exit the widget
+and replace the entire `codex/` folder with the folder from a newly validated
+package for the same architecture. Keep the executable, notices, and metadata
+together; restart and confirm the version in Settings when the fallback is selected.
+Do not replace the user's globally installed Codex or modify their login files.
+
+Local validation on 2026-10-29 (Windows x64): restore, Release build and all 266
+tests passed. Both the installed CLI and bundled 0.165.0 completed real app-server
+initialization and rate-limit reads. The packaged widget selected the installed
+CLI on startup. The Settings CLI section's Japanese layout and wrapping were
+visually checked using the existing usage preview mode; populated source/version/path
+text is covered by the WPF test. Process-based regression tests cover missing and
+incompatible installed CLIs, bundled fallback, and authentication errors without
+switching. The original failure (no PATH/npm CLI, desktop CLI present) is covered
+by a locator regression test. ARM64, alternate DPI and multiple monitors were not
+manually validated for this change.
+
+Taskbar-label follow-up on the same date: all 268 tests passed, including the
+enabled-by-default preference, persistence across store instances, checkbox events,
+and Japanese `Codex残66%` text. A separate Windows UI check using the production
+Settings control and label content verified the new toggle layout and OFF/ON
+hide/show behavior without stopping the user's running widget. Native taskbar
+positioning, alternate DPI and multi-monitor shell states were not revalidated.
+
 GitHub Releases are created automatically from version tags. The project version
 in `src/CodexUsageWidget/CodexUsageWidget.csproj` is the release version source of
 truth.

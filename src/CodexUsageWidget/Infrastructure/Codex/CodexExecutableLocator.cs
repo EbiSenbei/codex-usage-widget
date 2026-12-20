@@ -2,13 +2,24 @@ using System.IO;
 
 namespace CodexUsageWidget.Infrastructure.Codex;
 
+internal sealed record CodexExecutable(string Path, string Source);
+
 internal static class CodexExecutableLocator
 {
     private const string OverrideVariable = "CODEX_USAGE_WIDGET_CODEX_PATH";
 
-    public static string Resolve()
+    public static string Resolve() => FindCandidates()[0].Path;
+
+    public static IReadOnlyList<CodexExecutable> FindCandidates() => FindCandidates(
+        Environment.GetEnvironmentVariable(OverrideVariable),
+        Environment.GetEnvironmentVariable("PATH") ?? string.Empty,
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        AppContext.BaseDirectory);
+
+    internal static IReadOnlyList<CodexExecutable> FindCandidates(
+        string? configuredPath, string searchPath, string roamingData, string localData, string baseDirectory)
     {
-        var configuredPath = Environment.GetEnvironmentVariable(OverrideVariable);
         if (!string.IsNullOrWhiteSpace(configuredPath))
         {
             var expandedPath = Environment.ExpandEnvironmentVariables(configuredPath.Trim().Trim('"'));
@@ -19,30 +30,26 @@ internal static class CodexExecutableLocator
                     expandedPath);
             }
 
-            return Path.GetFullPath(expandedPath);
+            return [new(Path.GetFullPath(expandedPath), "Override")];
         }
 
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var npmCodex = Path.Combine(appData, "npm", "codex.cmd");
-        if (File.Exists(npmCodex))
+        var candidates = new List<CodexExecutable>();
+        void Add(string path, string source)
         {
-            return npmCodex;
+            if (File.Exists(path) && !candidates.Any(item =>
+                    string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase)))
+                candidates.Add(new(Path.GetFullPath(path), source));
         }
 
-        var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        var directories = path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var candidate in new[] { "codex.cmd", "codex.exe", "codex.bat" })
+        foreach (var rawDirectory in searchPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            foreach (var rawDirectory in directories)
+            var directory = rawDirectory.Trim().Trim('"');
+            if (!Path.IsPathFullyQualified(directory)) continue;
+            foreach (var candidate in new[] { "codex.cmd", "codex.exe", "codex.bat" })
             {
                 try
                 {
-                    var directory = rawDirectory.Trim().Trim('"');
-                    var fullPath = Path.Combine(directory, candidate);
-                    if (File.Exists(fullPath))
-                    {
-                        return fullPath;
-                    }
+                    Add(Path.Combine(directory, candidate), "Path");
                 }
                 catch (ArgumentException)
                 {
@@ -51,7 +58,24 @@ internal static class CodexExecutableLocator
             }
         }
 
-        throw new FileNotFoundException(
-            "Codex CLI was not found. Install Codex and ensure codex.cmd is available on PATH.");
+        Add(Path.Combine(roamingData, "npm", "codex.cmd"), "Npm");
+        var desktopBin = Path.Combine(localData, "OpenAI", "Codex", "bin");
+        try
+        {
+            if (Directory.Exists(desktopBin))
+                foreach (var directory in new DirectoryInfo(desktopBin).GetDirectories()
+                             .OrderByDescending(item => item.LastWriteTimeUtc).ThenBy(item => item.Name, StringComparer.Ordinal))
+                    Add(Path.Combine(directory.FullName, "codex.exe"), "Desktop");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // App-managed version directories are optional; still try the stable path and bundle.
+        }
+        Add(Path.Combine(desktopBin, "codex.exe"), "Desktop");
+        Add(Path.Combine(baseDirectory, "codex", "codex.exe"), "Bundled");
+        if (candidates.Count == 0)
+            throw new FileNotFoundException(
+                "Codex CLI was not found. Install Codex or restore the bundled codex folder.");
+        return candidates;
     }
 }

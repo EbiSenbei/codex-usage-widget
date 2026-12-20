@@ -58,6 +58,13 @@ public sealed class TaskbarSettingsMenuTests
                 var labelSurface = Assert.IsType<Border>(
                     window.FindName("LabelSurface"));
                 Assert.Contains("Sat 14:05", Assert.IsType<string>(labelSurface.ToolTip));
+                Strings.Current.SetCulture(CultureInfo.GetCultureInfo("ja-JP"));
+                window.UpdateUsage("Weekly limit", 66, null);
+                Assert.Equal("Codex残", Assert.IsType<System.Windows.Documents.Run>(window.FindName("LabelPrefix")).Text);
+                Assert.Equal("66%", Assert.IsType<System.Windows.Documents.Run>(window.FindName("UsageText")).Text);
+                window.UpdateUsage(null, null, null);
+                Assert.Equal("--%", Assert.IsType<System.Windows.Documents.Run>(window.FindName("UsageText")).Text);
+                Strings.Current.SetCulture(CultureInfo.GetCultureInfo("en-US"));
 
                 Assert.Contains(
                     menu.Items.OfType<MenuItem>(),
@@ -121,6 +128,15 @@ public sealed class TaskbarSettingsMenuTests
                     activityHookSetupService: new StubActivityHookSetupService(),
                     codexLauncher: new StubCodexLauncher());
                 ThemePreference? changedPreference = null;
+                var taskbarOption = Assert.IsType<CheckBox>(liveSettings.FindName("TaskbarLabelOption"));
+                Assert.True(taskbarOption.IsChecked);
+                bool? taskbarChanged = null;
+                liveSettings.TaskbarLabelEnabledChanged += enabled => taskbarChanged = enabled;
+                liveSettings.SetTaskbarLabelEnabled(false);
+                Assert.False(taskbarOption.IsChecked);
+                Assert.Null(taskbarChanged);
+                taskbarOption.IsChecked = true;
+                Assert.True(taskbarChanged);
                 liveSettings.ThemePreferenceChanged += preference =>
                     changedPreference = preference;
 
@@ -140,7 +156,13 @@ public sealed class TaskbarSettingsMenuTests
                     activityHookSetupService: new StubActivityHookSetupService(),
                     codexLauncher: new StubCodexLauncher(),
                     accentPalette: AccentPalette.Violet,
-                    timeFormatPreference: TimeFormatPreference.TwentyFourHour);
+                    timeFormatPreference: TimeFormatPreference.TwentyFourHour,
+                    codexCliStatus: new StubCodexCliStatus());
+                var cliDetails = Assert.IsType<TextBox>(usageSettings.FindName("CodexCliDetails"));
+                Assert.True(cliDetails.IsReadOnly);
+                Assert.Contains("Bundled CLI (fallback)", cliDetails.Text, StringComparison.Ordinal);
+                Assert.Contains("codex-cli 1.2.3", cliDetails.Text, StringComparison.Ordinal);
+                Assert.Contains("test-codex.exe", cliDetails.Text, StringComparison.Ordinal);
                 Assert.NotNull(usageSettings.FindName("ActivityDotsSection"));
                 var systemLanguageOption = Assert.IsType<RadioButton>(
                     usageSettings.FindName("SystemLanguageOption"));
@@ -330,6 +352,12 @@ public sealed class TaskbarSettingsMenuTests
         public void OpenInteractive()
         {
         }
+    }
+
+    private sealed class StubCodexCliStatus : ICodexCliStatus
+    {
+        public CodexCliInfo? CurrentCli => new("test-codex.exe", "codex-cli 1.2.3", "Bundled");
+        public event EventHandler? CliChanged { add { } remove { } }
     }
 
     private sealed class StubWindowWorkAreaProvider(double availableHeight) : IWindowWorkAreaProvider

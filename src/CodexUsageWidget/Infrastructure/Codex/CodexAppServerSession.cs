@@ -1,12 +1,25 @@
 using System.Text.Json;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using CodexUsageWidget.Application;
 
 namespace CodexUsageWidget.Infrastructure.Codex;
 
-public sealed class CodexAppServerSession : ICodexAppServerSession
+public sealed class CodexAppServerSession : ICodexAppServerSession, ICodexCliStatus
 {
+    private readonly Func<IReadOnlyList<CodexExecutable>> _findCandidates;
     private readonly SemaphoreSlim _startLock = new(1, 1);
     private JsonRpcConnection? _connection;
     private bool _disposed;
+
+    public CodexAppServerSession() : this(CodexExecutableLocator.FindCandidates) { }
+
+    internal CodexAppServerSession(Func<IReadOnlyList<CodexExecutable>> findCandidates) =>
+        _findCandidates = findCandidates;
+
+    public CodexCliInfo? CurrentCli { get; private set; }
+    public event EventHandler? CliChanged;
 
     public event EventHandler<string>? NotificationReceived;
 
@@ -38,26 +51,95 @@ public sealed class CodexAppServerSession : ICodexAppServerSession
             }
 
             await DisposeConnectionAsync().ConfigureAwait(false);
-            var connection = CreateConnection();
-            try
+            CurrentCli = null;
+            CliChanged?.Invoke(this, EventArgs.Empty);
+            var candidates = _findCandidates();
+            // Bound startup to the preferred installed CLI and its bundled fallback.
+            if (candidates.Any(item => item.Source == "Bundled"))
+                candidates = candidates.Where((item, index) => index == 0 || item.Source == "Bundled").ToArray();
+            for (var index = 0; index < candidates.Count; index++)
             {
-                connection.Start();
-                using var startupTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                startupTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-                await InitializeAsync(connection, startupTimeout.Token).ConfigureAwait(false);
-                _connection = connection;
-                return connection;
+                var executable = candidates[index];
+                var connection = CreateConnection();
+                var initialized = false;
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    connection.Start(executable.Path);
+                    using var startupTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    startupTimeout.CancelAfter(TimeSpan.FromSeconds(10));
+                    await InitializeAsync(connection, startupTimeout.Token).ConfigureAwait(false);
+                    initialized = true;
+                    // Check only endpoint availability. Authentication/service errors belong to
+                    // the normal usage read and must not cause an executable switch.
+                    try
+                    {
+                        await connection.RequestAsync("account/rateLimits/read", null, startupTimeout.Token)
+                            .ConfigureAwait(false);
+                    }
+                    catch (CodexRpcException ex) when (ex.Code != -32601)
+                    {
+                    }
+                    var version = await ReadVersionAsync(executable.Path, cancellationToken).ConfigureAwait(false);
+                    _connection = connection;
+                    CurrentCli = new(executable.Path, version, executable.Source);
+                    DiagnosticMessage?.Invoke(this, $"Codex CLI selected: {executable.Source}; {version}; {executable.Path}");
+                    CliChanged?.Invoke(this, EventArgs.Empty);
+                    return connection;
+                }
+                catch (Exception ex) when (index + 1 < candidates.Count &&
+                                           (!initialized || ex is CodexRpcException { Code: -32601 }) &&
+                                           CanTryNextExecutable(ex, cancellationToken))
+                {
+                    Unsubscribe(connection);
+                    await connection.DisposeAsync().ConfigureAwait(false);
+                    DiagnosticMessage?.Invoke(this,
+                        $"Codex CLI startup failed ({executable.Source}); trying the next candidate. {ex.Message}");
+                }
+                catch
+                {
+                    Unsubscribe(connection);
+                    await connection.DisposeAsync().ConfigureAwait(false);
+                    throw;
+                }
             }
-            catch
-            {
-                Unsubscribe(connection);
-                await connection.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
+
+            throw new FileNotFoundException("Codex CLI was not found.");
         }
         finally
         {
             _startLock.Release();
+        }
+    }
+
+    internal static bool CanTryNextExecutable(Exception exception, CancellationToken cancellationToken) =>
+        !cancellationToken.IsCancellationRequested && exception is
+            (Win32Exception or IOException or OperationCanceledException or
+             CodexRpcException { Code: -32601 or -32602 });
+
+    private static async Task<string> ReadVersionAsync(string path, CancellationToken cancellationToken)
+    {
+        using var process = new Process { StartInfo = CodexProcessStartInfoFactory.Create(path, "--version") };
+        try
+        {
+            if (!process.Start()) return string.Empty;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(2));
+            var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            var errors = process.StandardError.ReadToEndAsync(timeout.Token);
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            var version = (await output.ConfigureAwait(false)).Trim();
+            await errors.ConfigureAwait(false);
+            return process.ExitCode == 0 && version.Length <= 160 ? version : string.Empty;
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or OperationCanceledException)
+        {
+            return string.Empty;
+        }
+        finally
+        {
+            try { if (process.Id != 0 && !process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
         }
     }
 

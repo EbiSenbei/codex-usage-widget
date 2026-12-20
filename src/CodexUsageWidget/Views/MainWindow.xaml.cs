@@ -30,6 +30,9 @@ public partial class MainWindow : Window
     private readonly CodexActivityMonitor _activityMonitor;
     private readonly IActivityHookSetupService _activityHookSetupService;
     private readonly ICodexLauncher _codexLauncher;
+    private readonly ICodexCliStatus? _codexCliStatus;
+    private readonly TaskbarLabelPreferenceStore _taskbarLabelStore;
+    private bool _taskbarLabelEnabled;
     private readonly DisplayModeStore _displayModeStore;
     private readonly WidgetDensityStore _densityStore;
     private readonly DisplayedLimitPreferenceStore _displayedLimitPreferenceStore;
@@ -71,7 +74,9 @@ public partial class MainWindow : Window
         TimeFormatPreferenceStore timeFormatPreferenceStore,
         UsageMonitor claudeMonitor,
         AlwaysOnTopPreferenceStore alwaysOnTopStore,
-        ProviderVisibilityStore providerVisibilityStore)
+        ProviderVisibilityStore providerVisibilityStore,
+        ICodexCliStatus? codexCliStatus = null,
+        TaskbarLabelPreferenceStore? taskbarLabelStore = null)
     {
         _usageMonitor = usageMonitor;
         _claudeMonitor = claudeMonitor;
@@ -82,6 +87,9 @@ public partial class MainWindow : Window
         _activityMonitor = activityMonitor;
         _activityHookSetupService = activityHookSetupService;
         _codexLauncher = codexLauncher;
+        _codexCliStatus = codexCliStatus;
+        _taskbarLabelStore = taskbarLabelStore ?? new TaskbarLabelPreferenceStore();
+        _taskbarLabelEnabled = _taskbarLabelStore.Load();
         _displayModeStore = displayModeStore;
         _densityStore = densityStore;
         _displayedLimitPreferenceStore = displayedLimitPreferenceStore;
@@ -172,10 +180,7 @@ public partial class MainWindow : Window
         _taskbarLabel.SetSystemTheme(_themeController.SystemTheme);
         SetDisplayedLimitPreferenceState(_displayedLimitPreference);
         SetStartupRegistrationState(_startupRegistration.IsEnabled);
-        if (_displayMode == WidgetDisplayMode.TaskbarIndicator && _providerVisibility.Codex)
-        {
-            _taskbarLabel.ShowLabel();
-        }
+        UpdateTaskbarLabelVisibility();
 
         await Task.WhenAll(_usageMonitor.StartAsync(), _claudeMonitor.StartAsync());
     }
@@ -401,7 +406,8 @@ public partial class MainWindow : Window
                 _codexLauncher,
                 _themeController.AccentPalette,
                 _languageController.Preference,
-                _timeFormatPreference)
+                _timeFormatPreference,
+                codexCliStatus: _codexCliStatus)
             {
                 Owner = this,
                 ShowInTaskbar = ShowInTaskbar
@@ -409,6 +415,8 @@ public partial class MainWindow : Window
             _settingsWindow = window;
             window.SetAlwaysOnTop(Topmost);
             window.SetProviderVisibility(_providerVisibility);
+            window.SetTaskbarLabelEnabled(_taskbarLabelEnabled);
+            window.TaskbarLabelEnabledChanged += SetTaskbarLabelEnabled;
             window.ProviderVisibilityChanged += SetProviderVisibility;
             window.AlwaysOnTopChanged += SetAlwaysOnTop;
             window.ThemePreferenceChanged += _themeController.SetPreference;
@@ -447,7 +455,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_providerVisibility.Codex) { _taskbarLabel.ShowLabel(); }
+        UpdateTaskbarLabelVisibility();
         Hide();
     }
 
@@ -709,14 +717,36 @@ public partial class MainWindow : Window
             MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private void UpdateTaskbarLabelVisibility()
+    {
+        if (_taskbarLabelEnabled && _providerVisibility.Codex &&
+            _displayMode == WidgetDisplayMode.TaskbarIndicator)
+            _taskbarLabel.ShowLabel();
+        else
+            _taskbarLabel.HideLabel();
+    }
+
+    private void SetTaskbarLabelEnabled(bool enabled)
+    {
+        if (_taskbarLabelStore.TrySave(enabled))
+        {
+            _taskbarLabelEnabled = enabled;
+            UpdateTaskbarLabelVisibility();
+            return;
+        }
+
+        _settingsWindow?.SetTaskbarLabelEnabled(_taskbarLabelEnabled);
+        System.Windows.MessageBox.Show(this, Strings.Get("Settings_SaveError"), Strings.Get("App_Name"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
     private void SetProviderVisibility(ProviderVisibility preference)
     {
         if (_providerVisibilityStore.TrySave(preference))
         {
             _providerVisibility = preference;
             ApplyDensity(repositionBottomEdge: true);
-            if (!_providerVisibility.Codex) { _taskbarLabel.HideLabel(); }
-            else if (_displayMode == WidgetDisplayMode.TaskbarIndicator) { _taskbarLabel.ShowLabel(); }
+            UpdateTaskbarLabelVisibility();
             return;
         }
 

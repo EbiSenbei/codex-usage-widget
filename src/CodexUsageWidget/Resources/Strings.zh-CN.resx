@@ -246,4 +246,15 @@
   <data name="Settings_ShowCodex" xml:space="preserve"><value>显示Codex</value></data>
   <data name="Settings_ShowClaude" xml:space="preserve"><value>显示Claude Code</value></data>
   <data name="Settings_NoProviders" xml:space="preserve"><value>未选择服务，请在设置中启用显示。</value></data>
+  <data name="Settings_Cli_Title" xml:space="preserve"><value>Codex CLI</value></data>
+  <data name="Settings_Cli_NotStarted" xml:space="preserve"><value>尚未初始化CLI。请刷新用量；如果问题持续，请检查日志。</value></data>
+  <data name="Settings_Cli_UnknownVersion" xml:space="preserve"><value>无法获取版本</value></data>
+  <data name="Settings_Cli_Source_Override" xml:space="preserve"><value>指定路径</value></data>
+  <data name="Settings_Cli_Source_Path" xml:space="preserve"><value>已安装CLI（PATH）</value></data>
+  <data name="Settings_Cli_Source_Npm" xml:space="preserve"><value>已安装CLI（npm）</value></data>
+  <data name="Settings_Cli_Source_Desktop" xml:space="preserve"><value>Codex桌面应用</value></data>
+  <data name="Settings_Cli_Source_Bundled" xml:space="preserve"><value>捆绑CLI（备用）</value></data>
+  <data name="Settings_TaskbarLabel" xml:space="preserve"><value>在任务栏显示Codex剩余额度</value></data>
+  <data name="Settings_TaskbarLabelDescription" xml:space="preserve"><value>隐藏小组件时显示剩余额度</value></data>
+  <data name="Taskbar_LabelPrefix" xml:space="preserve"><value>Codex剩余</value></data>
 </root>

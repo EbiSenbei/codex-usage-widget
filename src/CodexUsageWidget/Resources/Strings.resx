@@ -246,4 +246,15 @@
   <data name="Settings_ShowCodex" xml:space="preserve"><value>Show Codex</value></data>
   <data name="Settings_ShowClaude" xml:space="preserve"><value>Show Claude Code</value></data>
   <data name="Settings_NoProviders" xml:space="preserve"><value>No providers selected. Enable a provider in Settings.</value></data>
+  <data name="Settings_Cli_Title" xml:space="preserve"><value>Codex CLI</value></data>
+  <data name="Settings_Cli_NotStarted" xml:space="preserve"><value>No CLI has been initialized yet. Refresh Codex usage and check the log if this persists.</value></data>
+  <data name="Settings_Cli_UnknownVersion" xml:space="preserve"><value>Version unavailable</value></data>
+  <data name="Settings_Cli_Source_Override" xml:space="preserve"><value>Explicit path</value></data>
+  <data name="Settings_Cli_Source_Path" xml:space="preserve"><value>Installed CLI (PATH)</value></data>
+  <data name="Settings_Cli_Source_Npm" xml:space="preserve"><value>Installed CLI (npm)</value></data>
+  <data name="Settings_Cli_Source_Desktop" xml:space="preserve"><value>Codex desktop app</value></data>
+  <data name="Settings_Cli_Source_Bundled" xml:space="preserve"><value>Bundled CLI (fallback)</value></data>
+  <data name="Settings_TaskbarLabel" xml:space="preserve"><value>Show Codex remaining on taskbar</value></data>
+  <data name="Settings_TaskbarLabelDescription" xml:space="preserve"><value>Show remaining capacity when the widget is hidden</value></data>
+  <data name="Taskbar_LabelPrefix" xml:space="preserve"><value>Codex left </value></data>
 </root>

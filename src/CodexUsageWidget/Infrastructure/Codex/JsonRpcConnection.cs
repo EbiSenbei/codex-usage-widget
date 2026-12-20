@@ -25,7 +25,7 @@ internal sealed class JsonRpcConnection : IAsyncDisposable
 
     public bool IsRunning => _process is { HasExited: false };
 
-    public void Start()
+    public void Start(string? executable = null)
     {
         if (_process is not null)
         {
@@ -34,15 +34,20 @@ internal sealed class JsonRpcConnection : IAsyncDisposable
 
         var process = new Process
         {
-            StartInfo = CodexProcessStartInfoFactory.Create(),
+            StartInfo = CodexProcessStartInfoFactory.Create(executable),
             EnableRaisingEvents = true
         };
         process.Exited += ProcessOnExited;
 
-        if (!process.Start())
+        try
         {
+            if (!process.Start()) throw new IOException("Unable to start codex app-server.");
+        }
+        catch
+        {
+            process.Exited -= ProcessOnExited;
             process.Dispose();
-            throw new InvalidOperationException("Unable to start codex app-server.");
+            throw;
         }
 
         _process = process;
@@ -110,6 +115,7 @@ internal sealed class JsonRpcConnection : IAsyncDisposable
                 var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
                 if (line is null)
                 {
+                    FailPending(new IOException("Codex app-server closed its output."));
                     break;
                 }
 
@@ -166,7 +172,9 @@ internal sealed class JsonRpcConnection : IAsyncDisposable
 
         if (root.TryGetProperty("error", out var error))
         {
-            completion.TrySetException(new InvalidOperationException(FormatRpcError(error)));
+            var code = error.TryGetProperty("code", out var codeElement) && codeElement.TryGetInt32(out var value)
+                ? value : 0;
+            completion.TrySetException(new CodexRpcException(code, FormatRpcError(error)));
         }
         else if (root.TryGetProperty("result", out var result))
         {
@@ -206,7 +214,7 @@ internal sealed class JsonRpcConnection : IAsyncDisposable
             ? "Codex app-server stopped."
             : $"Codex app-server exited with code {exitCode?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}.";
         DiagnosticMessage?.Invoke(this, message);
-        FailPending(new InvalidOperationException(message));
+        FailPending(new IOException(message));
         Closed?.Invoke(this, EventArgs.Empty);
     }
 

@@ -59,6 +59,20 @@ public static class PortableAppInstaller
             CopyAtomically(sourcePath, targetPath);
         }
 
+        // Keep the separately replaceable CLI and its notices beside a relocated widget.
+        var sourceBundle = Path.Combine(Path.GetDirectoryName(sourcePath)!, "codex");
+        if (Directory.Exists(sourceBundle))
+        {
+            var targetBundle = Path.Combine(installDirectory, "codex");
+            Directory.CreateDirectory(targetBundle);
+            foreach (var sourceFile in Directory.EnumerateFiles(sourceBundle, "*", SearchOption.AllDirectories))
+            {
+                var targetFile = Path.Combine(targetBundle, Path.GetRelativePath(sourceBundle, sourceFile));
+                Directory.CreateDirectory(Path.GetDirectoryName(targetFile)!);
+                if (!FilesHaveSameContent(sourceFile, targetFile)) CopyAtomically(sourceFile, targetFile);
+            }
+        }
+
         installedExecutablePath = targetPath;
         return true;
     }

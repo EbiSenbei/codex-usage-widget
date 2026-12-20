@@ -5,6 +5,7 @@ using CodexUsageWidget.Application;
 using CodexUsageWidget.Infrastructure.Settings;
 using CodexUsageWidget.Infrastructure.Windows;
 using CodexUsageWidget.Views.Controls;
+using CodexUsageWidget.Localization;
 
 namespace CodexUsageWidget.Views;
 
@@ -12,6 +13,7 @@ public partial class SettingsWindow : Window
 {
     private readonly IWindowWorkAreaProvider _workAreaProvider;
     private bool _suppressChangeEvents;
+    private readonly ICodexCliStatus? _codexCliStatus;
 
     public SettingsWindow(
         ThemePreference themePreference,
@@ -24,10 +26,24 @@ public partial class SettingsWindow : Window
         AccentPalette accentPalette = AccentPalette.Blue,
         LanguagePreference languagePreference = LanguagePreference.System,
         TimeFormatPreference timeFormatPreference = TimeFormatPreference.Automatic,
-        IWindowWorkAreaProvider? workAreaProvider = null)
+        IWindowWorkAreaProvider? workAreaProvider = null,
+        ICodexCliStatus? codexCliStatus = null)
     {
         _workAreaProvider = workAreaProvider ?? new WindowWorkAreaProvider();
+        _codexCliStatus = codexCliStatus;
         InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            if (_codexCliStatus is not null) _codexCliStatus.CliChanged += CodexCliOnChanged;
+            Strings.Current.PropertyChanged += CliLanguageOnChanged;
+            RenderCodexCli();
+        };
+        Closed += (_, _) =>
+        {
+            if (_codexCliStatus is not null) _codexCliStatus.CliChanged -= CodexCliOnChanged;
+            Strings.Current.PropertyChanged -= CliLanguageOnChanged;
+        };
+        RenderCodexCli();
         ActivityDotsHost.Content = new ActivityHookSetupControl(
             activityHookSetupService,
             codexLauncher);
@@ -45,6 +61,19 @@ public partial class SettingsWindow : Window
 
     public event Action<ThemePreference>? ThemePreferenceChanged;
 
+    private void CodexCliOnChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(RenderCodexCli);
+
+    private void CliLanguageOnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        RenderCodexCli();
+
+    private void RenderCodexCli()
+    {
+        var cli = _codexCliStatus?.CurrentCli;
+        CodexCliDetails.Text = cli is null ? Strings.Get("Settings_Cli_NotStarted") :
+            $"{Strings.Get("Settings_Cli_Source_" + cli.Source)}\n" +
+            $"{(string.IsNullOrEmpty(cli.Version) ? Strings.Get("Settings_Cli_UnknownVersion") : cli.Version)}\n{cli.Path}";
+    }
+
     public event Action<AccentPalette>? AccentPaletteChanged;
 
     public event Action<WidgetDensity>? WidgetDensityChanged;
@@ -53,6 +82,7 @@ public partial class SettingsWindow : Window
 
     public event Action<bool>? StartWithWindowsChanged;
     public event Action<bool>? AlwaysOnTopChanged;
+    public event Action<bool>? TaskbarLabelEnabledChanged;
     public event Action<ProviderVisibility>? ProviderVisibilityChanged;
 
     public event Action<LanguagePreference>? LanguagePreferenceChanged;
@@ -255,6 +285,20 @@ public partial class SettingsWindow : Window
         _suppressChangeEvents = true;
         AlwaysOnTopOption.IsChecked = enabled;
         _suppressChangeEvents = previousSuppression;
+    }
+
+    public void SetTaskbarLabelEnabled(bool enabled)
+    {
+        var previousSuppression = _suppressChangeEvents;
+        _suppressChangeEvents = true;
+        TaskbarLabelOption.IsChecked = enabled;
+        _suppressChangeEvents = previousSuppression;
+    }
+
+    private void TaskbarLabelOption_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_suppressChangeEvents)
+            TaskbarLabelEnabledChanged?.Invoke(TaskbarLabelOption.IsChecked == true);
     }
 
     public void SetProviderVisibility(ProviderVisibility preference)

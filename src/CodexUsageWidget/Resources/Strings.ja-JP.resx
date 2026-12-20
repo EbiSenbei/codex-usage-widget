@@ -730,4 +730,15 @@
   <data name="Settings_ShowCodex" xml:space="preserve"><value>Codex表示</value></data>
   <data name="Settings_ShowClaude" xml:space="preserve"><value>Claude Code表示</value></data>
   <data name="Settings_NoProviders" xml:space="preserve"><value>表示するサービスがありません。設定で表示をオンにしてください。</value></data>
+  <data name="Settings_Cli_Title" xml:space="preserve"><value>Codex CLI</value></data>
+  <data name="Settings_Cli_NotStarted" xml:space="preserve"><value>CLIはまだ初期化されていません。利用枠を更新し、解消しない場合はログを確認してください。</value></data>
+  <data name="Settings_Cli_UnknownVersion" xml:space="preserve"><value>バージョン取得不可</value></data>
+  <data name="Settings_Cli_Source_Override" xml:space="preserve"><value>明示指定したCLI</value></data>
+  <data name="Settings_Cli_Source_Path" xml:space="preserve"><value>インストール済みCLI（PATH）</value></data>
+  <data name="Settings_Cli_Source_Npm" xml:space="preserve"><value>インストール済みCLI（npm）</value></data>
+  <data name="Settings_Cli_Source_Desktop" xml:space="preserve"><value>Codexアプリ付属CLI</value></data>
+  <data name="Settings_Cli_Source_Bundled" xml:space="preserve"><value>同梱CLI（予備）</value></data>
+  <data name="Settings_TaskbarLabel" xml:space="preserve"><value>タスクバーにCodex残量を表示</value></data>
+  <data name="Settings_TaskbarLabelDescription" xml:space="preserve"><value>ウィジェットを隠したときに残量を表示</value></data>
+  <data name="Taskbar_LabelPrefix" xml:space="preserve"><value>Codex残</value></data>
 </root>

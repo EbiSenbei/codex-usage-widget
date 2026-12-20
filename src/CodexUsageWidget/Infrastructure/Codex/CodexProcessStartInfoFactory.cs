@@ -5,19 +5,19 @@ namespace CodexUsageWidget.Infrastructure.Codex;
 
 internal static class CodexProcessStartInfoFactory
 {
-    public static ProcessStartInfo Create()
+    public static ProcessStartInfo Create(string? executable = null, string argument = "app-server")
     {
-        var executable = CodexExecutableLocator.Resolve();
+        executable ??= CodexExecutableLocator.Resolve();
         var isCommandScript = executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) ||
                               executable.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
 
         var info = isCommandScript
-            ? CreateCommandScriptStartInfo(executable)
+            ? CreateCommandScriptStartInfo(executable, argument)
             : new ProcessStartInfo(executable);
 
         if (!isCommandScript)
         {
-            info.ArgumentList.Add("app-server");
+            info.ArgumentList.Add(argument);
         }
 
         info.UseShellExecute = false;
@@ -31,7 +31,7 @@ internal static class CodexProcessStartInfoFactory
         return info;
     }
 
-    private static ProcessStartInfo CreateCommandScriptStartInfo(string executable)
+    private static ProcessStartInfo CreateCommandScriptStartInfo(string executable, string argument)
     {
         var info = new ProcessStartInfo(
             Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe");
@@ -39,7 +39,7 @@ internal static class CodexProcessStartInfoFactory
         info.ArgumentList.Add("/c");
         info.ArgumentList.Add("call");
         info.ArgumentList.Add(executable);
-        info.ArgumentList.Add("app-server");
+        info.ArgumentList.Add(argument);
         return info;
     }
 }

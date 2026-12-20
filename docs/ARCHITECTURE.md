@@ -18,6 +18,9 @@ kept separate from Claude.
 
 Japanese uses the existing .NET resource and language preference mechanism.
 `AlwaysOnTopPreferenceStore` persists the desktop widget's z-order preference.
+`TaskbarLabelPreferenceStore` persists the independent taskbar-label toggle,
+defaulting to enabled. It gates the existing taskbar indicator mode together with
+Codex provider visibility; disabling it never hides the notification-area icon.
 `ProviderVisibilityStore` saves independent Codex/Claude visibility flags. The
 desktop widget resizes immediately and tray content follows the selection;
 hidden providers continue to refresh. Both flags can be off while Settings remains
@@ -63,6 +66,13 @@ tests/CodexUsageWidget.Tests/ Unit tests for parsing, formatting and persistence
    returns a definitive outcome.
 6. `CodexAppServerSession` owns initialized app-server connection lifetime.
 7. `JsonRpcConnection` owns stdin/stdout request correlation and process lifetime.
+   `CodexExecutableLocator` orders explicit, PATH, npm, desktop-app, and bundled
+   candidates. Explicit selections never fall back. `CodexAppServerSession` tries
+   the next automatic candidate only for executable startup/initialization failures
+   or a missing rate-limit method. Authentication/service errors keep the same CLI.
+   A read-only startup rate-limit request checks method availability; it generates
+   no inference. `ICodexCliStatus` exposes the initialized executable, source and
+   best-effort version to Settings without process management in view code.
 8. Endpoint-specific parsers convert Codex payloads into domain records.
 9. A path-independent PowerShell hook bridge forwards minimal lifecycle signals to
    `CodexActivityPipeSignalSource` over a current-user-only named pipe;

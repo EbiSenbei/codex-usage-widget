@@ -14,6 +14,23 @@ public sealed class PortableAppInstallerTests : IDisposable
     private string LocalDataRoot => Path.Combine(_directory, "LocalData");
 
     [Fact]
+    public void RelocationPreservesBundledCliAndNotices()
+    {
+        var source = CreateExecutable(Path.Combine(TemporaryRoot, "archive"), [1]);
+        var bundle = Path.Combine(Path.GetDirectoryName(source)!, "codex");
+        Directory.CreateDirectory(bundle);
+        File.WriteAllText(Path.Combine(bundle, "codex.exe"), "cli");
+        File.WriteAllText(Path.Combine(bundle, "NOTICE"), "notice");
+        Directory.CreateDirectory(Path.Combine(bundle, "codex-resources"));
+        File.WriteAllText(Path.Combine(bundle, "codex-resources", "helper.exe"), "helper");
+        PortableAppInstaller.TryInstallFromTemporaryLocation(source, TemporaryRoot, LocalDataRoot, "1.4.0", out var target);
+        var installedBundle = Path.Combine(Path.GetDirectoryName(target)!, "codex");
+        Assert.Equal("cli", File.ReadAllText(Path.Combine(installedBundle, "codex.exe")));
+        Assert.Equal("notice", File.ReadAllText(Path.Combine(installedBundle, "NOTICE")));
+        Assert.Equal("helper", File.ReadAllText(Path.Combine(installedBundle, "codex-resources", "helper.exe")));
+    }
+
+    [Fact]
     public void TemporaryExecutableIsCopiedToVersionedPerUserLocation()
     {
         var source = CreateExecutable(Path.Combine(TemporaryRoot, "archive.zip.tmp"), [1, 2, 3]);

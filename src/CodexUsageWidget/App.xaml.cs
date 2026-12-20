@@ -69,7 +69,7 @@ public partial class App : System.Windows.Application, IDisposable
                 _logger.Info("Usage preview mode is active.");
             }
 #endif
-            var usageMonitor = new UsageMonitor(usageProvider);
+            var usageMonitor = new UsageMonitor(usageProvider, requestTimeout: TimeSpan.FromSeconds(30));
             IUsageProvider claudeProvider = new ClaudeUsageProvider();
             if (usagePreviewEnabled)
             {
@@ -123,7 +123,9 @@ public partial class App : System.Windows.Application, IDisposable
                 new TimeFormatPreferenceStore(),
                 claudeMonitor,
                 new AlwaysOnTopPreferenceStore(),
-                new ProviderVisibilityStore());
+                new ProviderVisibilityStore(),
+                appServerSession,
+                new TaskbarLabelPreferenceStore());
             MainWindow = window;
             // Expose the sample window to desktop UI inspection without changing normal tray behavior.
             if (usagePreviewEnabled)

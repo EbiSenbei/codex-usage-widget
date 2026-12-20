@@ -1,0 +1,12 @@
+{
+  "version": "0.165.0",
+  "tag": "rust-v0.165.0",
+  "win-x64": {
+    "asset": "codex-x86_64-pc-windows-msvc.exe.zip",
+    "sha256": "4d7bb0a781cadf10123966c9f78501e418c5be7ce785703739a9b15e88902741"
+  },
+  "win-arm64": {
+    "asset": "codex-aarch64-pc-windows-msvc.exe.zip",
+    "sha256": "bca3e1ce20dfea758a4f97f984b63dfd4ec371d0aae8d3b8ec2f00b305a958be"
+  }
+}

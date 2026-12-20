@@ -284,6 +284,16 @@
                                        Style="{StaticResource SupportingText}" />
                         </StackPanel>
                     </CheckBox>
+                    <CheckBox x:Name="TaskbarLabelOption" Margin="0,8,0,0" IsChecked="True"
+                              AutomationProperties.Name="{localization:Loc Settings_TaskbarLabel}"
+                              Checked="TaskbarLabelOption_OnChanged" Unchecked="TaskbarLabelOption_OnChanged"
+                              Style="{StaticResource SettingsToggleCard}">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{localization:Loc Settings_TaskbarLabel}" FontWeight="SemiBold" />
+                            <TextBlock Text="{localization:Loc Settings_TaskbarLabelDescription}"
+                                       Margin="0,3,0,0" Style="{StaticResource SupportingText}" />
+                        </StackPanel>
+                    </CheckBox>
                     <CheckBox x:Name="AlwaysOnTopOption" Margin="0,8,0,0"
                               AutomationProperties.Name="{localization:Loc Settings_AlwaysOnTop}"
                               Checked="AlwaysOnTopOption_OnChanged" Unchecked="AlwaysOnTopOption_OnChanged"
@@ -683,6 +693,14 @@
               <Border Height="1"
                       Margin="0,2,0,10"
                       Background="{DynamicResource DividerBrush}" />
+
+              <StackPanel Margin="0,0,0,18">
+                  <TextBlock Text="{localization:Loc Settings_Cli_Title}" Style="{StaticResource SectionTitle}" />
+                  <TextBox x:Name="CodexCliDetails" Margin="0,8,0,0" IsReadOnly="True"
+                           TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                           Foreground="{DynamicResource TextSecondary}"
+                           AutomationProperties.Name="{localization:Loc Settings_Cli_Title}" />
+              </StackPanel>
 
               <StackPanel x:Name="ActivityDotsSection">
                   <TextBlock Text="{localization:Loc Settings_SectionFeatures}" Style="{StaticResource SectionTitle}" />
