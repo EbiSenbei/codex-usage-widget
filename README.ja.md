@@ -69,8 +69,10 @@ Claude Code Desktopに「同梱のclaude.exeで claude auth login を実行し�
 Anthropicの`https://api.anthropic.com/api/oauth/usage`に取得リクエストを送ります。
 保存先が違う場合は`USAGE_WIDGET_CLAUDE_CREDENTIALS`に認証ファイルのパスを指定できます。
 
-認証ファイルは読み取り専用です。トークンの更新・書き戻しは行いません。
-期限切れ時はClaude Code側でログインを更新し、アプリを更新してください。
+アプリ自身は認証ファイルを変更しません。アクセストークンの期限（約8時間）が切れると、
+公式CLIのローカルコマンド`/usage`を実行し、CLI自身にログインを更新させます（モデルへのリクエストは発生しません）。
+`PATH`上の`claude.exe`、なければClaude Desktop同梱の`claude.exe`を使います。
+認証ファイルのパスを指定している場合や更新に失敗した場合は、再度ログインしてからアプリを更新してください。
 リクエスト制限時は`Retry-After`に従って待機します。手動更新でも待機時間は短縮しません。
 CLIの認証・Anthropicの利用枠取得インターフェースに依存するため、サービス側の変更で修正が必要になる場合があります。
 WSLのみのログインやAPIキー課金の利用量には対応していません。

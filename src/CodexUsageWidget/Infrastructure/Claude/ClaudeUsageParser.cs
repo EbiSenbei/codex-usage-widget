@@ -55,7 +55,7 @@ public static class ClaudeUsageParser
                 throw new InvalidOperationException("Claude_InvalidResponse");
             }
 
-            resetsAt = parsed;
+            resetsAt = parsed.ToLocalTime();
         }
 
         windows.Add(new UsageWindow(label, used, duration, resetsAt));

@@ -78,6 +78,7 @@ public partial class App : System.Windows.Application, IDisposable
 
             var claudeMonitor = new UsageMonitor(claudeProvider,
                 refreshInterval: TimeSpan.FromMinutes(3),
+                requestTimeout: TimeSpan.FromSeconds(30),
                 errorFormatter: static key => key,
                 timeoutMessage: static () => "Claude_Timeout");
             usageMonitor.DiagnosticMessage += (_, message) => _logger.Info(message);

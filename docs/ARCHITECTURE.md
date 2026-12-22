@@ -5,7 +5,10 @@
 This fork keeps the original Codex app-server integration and adds an independent
 `ClaudeUsageProvider` under `Infrastructure/Claude/`. It reads the existing Windows
 Claude Code OAuth access token without changing credentials and requests only the
-Anthropic usage endpoint. HTTP 429 responses retain their retry deadline even when
+Anthropic usage endpoint. When that token has expired, `ClaudeLoginRenewer` runs the
+official CLI's local `/usage` command so the CLI renews its own login, then the file is
+read again; `ClaudeExecutableLocator` finds the CLI on `PATH` or bundled with Claude
+Desktop. Renewal is skipped for custom credential paths. HTTP 429 responses retain their retry deadline even when
 the user refreshes manually. Parsing produces the same domain `UsageSnapshot` type;
 missing windows are omitted rather than synthesized as zero usage.
 

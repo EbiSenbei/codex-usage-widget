@@ -8,12 +8,13 @@ using CodexUsageWidget.Domain;
 
 namespace CodexUsageWidget.Infrastructure.Claude;
 
-// Reads the existing CLI login without changing or copying its credentials.
+// Reads the existing CLI login; an expired login is renewed by the CLI, never by the widget.
 public sealed class ClaudeUsageProvider : IUsageProvider
 {
     private readonly HttpClient _client;
     private readonly string _credentialsPath;
     private readonly TimeProvider _clock;
+    private readonly Func<CancellationToken, Task>? _renewLogin;
     private DateTimeOffset _nextAttempt;
     private string? _lastError;
     private UsageSnapshot? _cached;
@@ -22,17 +23,21 @@ public sealed class ClaudeUsageProvider : IUsageProvider
     public ClaudeUsageProvider(
         HttpMessageHandler? handler = null,
         string? credentialsPath = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        Func<CancellationToken, Task>? renewLogin = null)
     {
         _client = handler is null
             ? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
             : new HttpClient(handler);
         _client.Timeout = Timeout.InfiniteTimeSpan;
-        _credentialsPath = credentialsPath ??
-            Environment.GetEnvironmentVariable("USAGE_WIDGET_CLAUDE_CREDENTIALS") ??
+        var customPath = credentialsPath ??
+            Environment.GetEnvironmentVariable("USAGE_WIDGET_CLAUDE_CREDENTIALS");
+        _credentialsPath = customPath ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 ".claude", ".credentials.json");
         _clock = clock ?? TimeProvider.System;
+        // The CLI renews only its own default credentials file.
+        _renewLogin = renewLogin ?? (customPath is null ? ClaudeLoginRenewer.RenewAsync : null);
     }
 
     public event EventHandler? RateLimitsChanged { add { } remove { } }
@@ -58,7 +63,18 @@ public sealed class ClaudeUsageProvider : IUsageProvider
 
         try
         {
-            var token = await ReadAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            var (token, renewable) = await ReadAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            if (token is null && renewable && _renewLogin is not null)
+            {
+                await _renewLogin(cancellationToken).ConfigureAwait(false);
+                (token, _) = await ReadAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            if (token is null)
+            {
+                throw new InvalidOperationException("Claude_LoginRequired");
+            }
+
             using var request = new HttpRequestMessage(HttpMethod.Get,
                 "https://api.anthropic.com/api/oauth/usage");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -86,7 +102,7 @@ public sealed class ClaudeUsageProvider : IUsageProvider
                 .ConfigureAwait(false);
             using var payload = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            _cached = ClaudeUsageParser.Parse(payload.RootElement, _clock.GetUtcNow());
+            _cached = ClaudeUsageParser.Parse(payload.RootElement, _clock.GetLocalNow());
             _lastError = null;
             _nextAttempt = now.AddSeconds(15);
             return _cached;
@@ -126,7 +142,8 @@ public sealed class ClaudeUsageProvider : IUsageProvider
         }
     }
 
-    private async Task<string> ReadAccessTokenAsync(CancellationToken cancellationToken)
+    // An expired login has no usable token; it is renewable when the CLI holds a refresh token.
+    private async Task<(string? Token, bool Renewable)> ReadAccessTokenAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -147,10 +164,12 @@ public sealed class ClaudeUsageProvider : IUsageProvider
                 expires.ValueKind == JsonValueKind.Number && expires.TryGetInt64(out var milliseconds) &&
                 milliseconds <= _clock.GetUtcNow().ToUnixTimeMilliseconds())
             {
-                throw new InvalidOperationException("Claude_LoginRequired");
+                return (null, oauth.TryGetProperty("refreshToken", out var refreshToken) &&
+                    refreshToken.ValueKind == JsonValueKind.String &&
+                    !string.IsNullOrWhiteSpace(refreshToken.GetString()));
             }
 
-            return accessToken.GetString()!;
+            return (accessToken.GetString(), false);
         }
         catch (IOException)
         {

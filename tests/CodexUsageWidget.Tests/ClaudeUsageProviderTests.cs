@@ -47,6 +47,67 @@ public sealed class ClaudeUsageProviderTests : IDisposable
         Assert.Equal(credentials, File.ReadAllText(CredentialsPath));
     }
 
+    private const string ExpiredLogin =
+        "{\"claudeAiOauth\":{\"accessToken\":\"old-token\",\"refreshToken\":\"test-refresh\",\"expiresAt\":1}}";
+
+    [Fact]
+    public async Task ExpiredLoginIsRenewedOnceBeforeRequestingUsage()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(CredentialsPath, ExpiredLogin);
+        var renewals = 0;
+        var handler = new FakeHandler(request =>
+        {
+            Assert.Equal("test-token", request.Headers.Authorization!.Parameter);
+            return Success();
+        });
+        await using var provider = new ClaudeUsageProvider(handler, CredentialsPath, renewLogin: _ =>
+        {
+            renewals++;
+            WriteCredentials();
+            return Task.CompletedTask;
+        });
+        var snapshot = await provider.ReadUsageAsync();
+        Assert.Equal(2, snapshot.GeneralWindows.Count);
+        Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(snapshot.FetchedAt), snapshot.FetchedAt.Offset);
+        Assert.Equal(1, renewals);
+        Assert.Equal(1, handler.Count);
+    }
+
+    [Fact]
+    public async Task FailedRenewalStillReportsLoginRequired()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(CredentialsPath, ExpiredLogin);
+        var renewals = 0;
+        var handler = new FakeHandler(_ => Success());
+        await using var provider = new ClaudeUsageProvider(handler, CredentialsPath, renewLogin: _ =>
+        {
+            renewals++;
+            return Task.CompletedTask;
+        });
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.ReadUsageAsync());
+        Assert.Equal("Claude_LoginRequired", error.Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => provider.ReadUsageAsync());
+        Assert.Equal(1, renewals);
+        Assert.Equal(0, handler.Count);
+    }
+
+    [Theory]
+    [InlineData("{\"claudeAiOauth\":{\"accessToken\":\"test-token\"}}", true)]
+    [InlineData("{\"claudeAiOauth\":{\"accessToken\":\"old-token\",\"expiresAt\":1}}", false)]
+    public async Task ValidOrNonRenewableLoginDoesNotStartARenewal(string credentials, bool succeeds)
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(CredentialsPath, credentials);
+        var renewals = 0;
+        await using var provider = new ClaudeUsageProvider(new FakeHandler(_ => Success()), CredentialsPath,
+            renewLogin: _ => { renewals++; return Task.CompletedTask; });
+        var error = await Record.ExceptionAsync(() => provider.ReadUsageAsync());
+        Assert.Equal(succeeds, error is null);
+        Assert.Equal(0, renewals);
+    }
+
     [Fact]
     public async Task RepeatedRefreshRespectsRetryAfterAndRecovers()
     {

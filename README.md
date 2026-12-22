@@ -45,8 +45,11 @@ also reports Claude usage. Both providers' full limits are visible in the main w
 - **Claude Code:** sign in with `/login` in the Windows CLI. The widget reads the existing
   `%USERPROFILE%\.claude\.credentials.json` OAuth access token and requests
   `https://api.anthropic.com/api/oauth/usage`. Use `USAGE_WIDGET_CLAUDE_CREDENTIALS`
-  for a custom credentials file. It never modifies credentials or rotates tokens.
-  If the token expires, update the login in Claude Code and refresh the widget.
+  for a custom credentials file. The widget itself never modifies credentials.
+  When the access token expires (about every eight hours), the widget runs the official
+  CLI's local `/usage` command, which renews the CLI's own login without a model request.
+  It uses `claude.exe` from `PATH` or the copy bundled with Claude Desktop. With a custom
+  credentials file, or if renewal fails, sign in again and refresh the widget.
   Claude Desktop keeps its own login and does not create this file. Desktop-only users can
   ask Claude Code Desktop to "run claude auth login with the bundled claude.exe" and approve
   in the browser. The bundled `claude.exe` is in the `claude-code` folder under
